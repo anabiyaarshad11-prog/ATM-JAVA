@@ -1,0 +1,138 @@
+import java.util.Scanner;
+
+/**
+ * ATM represents the machine itself. It does NOT store balances directly —
+ * it delegates all account data and logic to an Account object.
+ * This keeps responsibilities separated: ATM = interface/interaction,
+ * Account = data + business rules.
+ */
+public class ATM {
+
+    private final Account account;
+    private final Scanner scanner;
+    private boolean authenticated;
+
+    public ATM(Account account) {
+        this.account = account;
+        this.scanner = new Scanner(System.in);
+        this.authenticated = false;
+    }
+
+    /**
+     * Starts the ATM session: authenticates the user, then shows the menu loop.
+     */
+    public void start() {
+        System.out.println("========================================");
+        System.out.println("   Welcome to the DecodeLabs ATM");
+        System.out.println("========================================");
+
+        if (!authenticate()) {
+            System.out.println("Too many failed attempts. Card retained. Goodbye.");
+            return;
+        }
+
+        boolean running = true;
+        while (running) {
+            printMenu();
+            int choice = readMenuChoice();
+
+            switch (choice) {
+                case 1 -> account.checkBalance();
+                case 2 -> handleDeposit();
+                case 3 -> handleWithdrawal();
+                case 4 -> {
+                    System.out.println("Thank you for banking with us. Goodbye, " + account.getOwnerName() + "!");
+                    running = false;
+                }
+                default -> System.out.println("Invalid option. Please choose 1-4.");
+            }
+        }
+    }
+
+    /**
+     * Authenticates the user against the account's PIN.
+     * Allows up to 3 attempts.
+     */
+    private boolean authenticate() {
+        int attempts = 0;
+        while (attempts < 3) {
+            System.out.print("Enter your PIN: ");
+            String enteredPin = scanner.nextLine().trim();
+
+            if (account.checkPin(enteredPin)) {
+                System.out.println("Authentication successful. Welcome, " + account.getOwnerName() + "!");
+                authenticated = true;
+                return true;
+            } else {
+                attempts++;
+                System.out.println("Incorrect PIN. Attempts remaining: " + (3 - attempts));
+            }
+        }
+        return false;
+    }
+
+    private void printMenu() {
+        System.out.println("\n---------- MAIN MENU ----------");
+        System.out.println("1. Check Balance");
+        System.out.println("2. Deposit");
+        System.out.println("3. Withdraw");
+        System.out.println("4. Exit");
+        System.out.print("Choose an option (1-4): ");
+    }
+
+    /**
+     * Safely reads the user's menu choice, validating that it's a real integer.
+     */
+    private int readMenuChoice() {
+        String input = scanner.nextLine().trim();
+        try {
+            return Integer.parseInt(input);
+        } catch (NumberFormatException e) {
+            return -1; // triggers "Invalid option" in the switch above
+        }
+    }
+
+    /**
+     * Handles the deposit flow: prompts for an amount, validates it's a
+     * proper number, then delegates to Account for the actual logic.
+     */
+    private void handleDeposit() {
+        double amount = readValidAmount("Enter amount to deposit: $");
+        if (amount >= 0) {
+            account.deposit(amount);
+        }
+    }
+
+    /**
+     * Handles the withdrawal flow: prompts for an amount, validates it's a
+     * proper number, then delegates to Account for the actual logic
+     * (which itself checks for sufficient balance).
+     */
+    private void handleWithdrawal() {
+        double amount = readValidAmount("Enter amount to withdraw: $");
+        if (amount >= 0) {
+            account.withdraw(amount);
+        }
+    }
+
+    /**
+     * Reads a dollar amount from the user and validates it is a
+     * well-formed, non-negative number. Returns -1 on invalid input
+     * so callers can skip the transaction.
+     */
+    private double readValidAmount(String prompt) {
+        System.out.print(prompt);
+        String input = scanner.nextLine().trim();
+        try {
+            double amount = Double.parseDouble(input);
+            if (amount < 0) {
+                System.out.println("Amount cannot be negative.");
+                return -1;
+            }
+            return amount;
+        } catch (NumberFormatException e) {
+            System.out.println("Invalid amount entered. Please enter a numeric value.");
+            return -1;
+        }
+    }
+}
