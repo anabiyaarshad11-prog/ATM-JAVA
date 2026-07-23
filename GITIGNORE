@@ -1,0 +1,5 @@
+# Compiled Java class files
+*.class
+
+# VS Code settings (remove this line if you want to share launch.json)
+.vscode/
