@@ -1,0 +1,13 @@
+/**
+ * Entry point for the ATM Interface application.
+ * Creates a sample Account, hands it to an ATM, and starts the session.
+ */
+public class Main {
+    public static void main(String[] args) {
+        // Sample account: account number, owner name, PIN, starting balance
+        Account account = new Account("100234567", "Alex Morgan", "4521", 1500.00);
+
+        ATM atm = new ATM(account);
+        atm.start();
+    }
+}
